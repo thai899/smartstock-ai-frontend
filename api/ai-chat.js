@@ -18,16 +18,19 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Message is required' })
     }
 
-    const isGeminiCustom = customApiKey && (customApiKey.startsWith('AIza') || customApiKey.startsWith('AQ.'))
-    const geminiKey =
-      (isGeminiCustom ? customApiKey : '') ||
+    const trimmedCustom = String(customApiKey || '').trim()
+    const isGeminiCustom = trimmedCustom && (trimmedCustom.startsWith('AIza') || trimmedCustom.startsWith('AQ.'))
+    const geminiKey = (
+      (isGeminiCustom ? trimmedCustom : '') ||
       process.env.GEMINI_API_KEY ||
       ''
-    const openaiKey =
-      (customApiKey && !isGeminiCustom ? customApiKey : '') ||
+    ).trim()
+    const openaiKey = (
+      (trimmedCustom && !isGeminiCustom ? trimmedCustom : '') ||
       process.env.OPENAI_API_KEY ||
       process.env.AI_API_KEY ||
       ''
+    ).trim()
     const aiApiUrl = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions'
     const aiModel = process.env.AI_MODEL || (geminiKey ? 'gemini-2.5-flash' : 'gpt-4o-mini')
 
@@ -136,22 +139,25 @@ async function callGemini({ apiKey, model, systemPrompt, history, message }) {
   const endpoints = apiKey.startsWith('AQ.')
     ? [
         {
+          name: 'vertex-express',
           url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
         },
         {
+          name: 'gemini-v1beta',
           url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
         }
       ]
     : [
         {
+          name: 'gemini-v1beta',
           url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
         }
       ]
 
-  let lastError = 'Gemini API request failed'
+  const errors = []
   for (const ep of endpoints) {
     const response = await fetch(ep.url, {
       method: 'POST',
@@ -163,14 +169,14 @@ async function callGemini({ apiKey, model, systemPrompt, history, message }) {
       const data = await response.json()
       const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || ''
       if (text) return text
-      lastError = 'Empty response from Gemini API'
+      errors.push(`${ep.name}: Empty response`)
     } else {
       const errText = await response.text()
-      lastError = `Gemini API ${response.status}: ${errText}`
+      errors.push(`${ep.name} ${response.status}: ${errText}`)
     }
   }
 
-  throw new Error(lastError)
+  throw new Error(errors.join(' | '))
 }
 
 async function callOpenAiCompatible({ apiUrl, apiKey, model, systemPrompt, history, message }) {
