@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       ''
     ).trim()
     const aiApiUrl = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions'
-    const aiModel = process.env.AI_MODEL || (geminiKey ? 'gemini-2.5-flash' : 'gpt-4o-mini')
+    const aiModel = process.env.AI_MODEL || (geminiKey ? 'gemini-3.5-flash-lite' : 'gpt-4o-mini')
 
     if (!geminiKey && !openaiKey) {
       return res.status(200).json({
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     if (geminiKey) {
       const reply = await callGemini({
         apiKey: geminiKey,
-        model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+        model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
         systemPrompt,
         history,
         message
@@ -136,26 +136,22 @@ async function callGemini({ apiKey, model, systemPrompt, history, message }) {
     }
   })
 
-  const endpoints = apiKey.startsWith('AQ.')
-    ? [
-        {
-          name: 'vertex-express',
-          url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
-        },
-        {
-          name: 'gemini-v1beta',
-          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
-        }
-      ]
-    : [
-        {
-          name: 'gemini-v1beta',
-          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
-        }
-      ]
+  const endpoints = [
+    {
+      name: 'gemini-v1beta',
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+    },
+    ...(apiKey.startsWith('AQ.')
+      ? [
+          {
+            name: 'vertex-express',
+            url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+          }
+        ]
+      : [])
+  ]
 
   const errors = []
   for (const ep of endpoints) {
