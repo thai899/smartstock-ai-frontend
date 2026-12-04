@@ -109,8 +109,6 @@ function buildSystemPrompt(ctx) {
 }
 
 async function callGemini({ apiKey, model, systemPrompt, history, message }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-
   const contents = []
   for (const item of history.slice(-10)) {
     if (!item?.text) continue
@@ -124,35 +122,55 @@ async function callGemini({ apiKey, model, systemPrompt, history, message }) {
     parts: [{ text: String(message) }]
   })
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
+  const payload = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: systemPrompt }]
     },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: systemPrompt }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 1500
-      }
-    })
+    contents,
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 1500
+    }
   })
 
-  if (!response.ok) {
-    const errText = await response.text()
-    throw new Error(`Gemini API ${response.status}: ${errText}`)
+  const endpoints = apiKey.startsWith('AQ.')
+    ? [
+        {
+          url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          headers: { 'Content-Type': 'application/json' }
+        },
+        {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+        }
+      ]
+    : [
+        {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+        }
+      ]
+
+  let lastError = 'Gemini API request failed'
+  for (const ep of endpoints) {
+    const response = await fetch(ep.url, {
+      method: 'POST',
+      headers: ep.headers,
+      body: payload
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || ''
+      if (text) return text
+      lastError = 'Empty response from Gemini API'
+    } else {
+      const errText = await response.text()
+      lastError = `Gemini API ${response.status}: ${errText}`
+    }
   }
 
-  const data = await response.json()
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || ''
-  if (!text) {
-    throw new Error('Empty response from Gemini API')
-  }
-  return text
+  throw new Error(lastError)
 }
 
 async function callOpenAiCompatible({ apiUrl, apiKey, model, systemPrompt, history, message }) {
