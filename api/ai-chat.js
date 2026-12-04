@@ -18,12 +18,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Message is required' })
     }
 
+    const isGeminiCustom = customApiKey && (customApiKey.startsWith('AIza') || customApiKey.startsWith('AQ.'))
     const geminiKey =
-      (customApiKey && customApiKey.startsWith('AIza') ? customApiKey : '') ||
+      (isGeminiCustom ? customApiKey : '') ||
       process.env.GEMINI_API_KEY ||
       ''
     const openaiKey =
-      (customApiKey && !customApiKey.startsWith('AIza') ? customApiKey : '') ||
+      (customApiKey && !isGeminiCustom ? customApiKey : '') ||
       process.env.OPENAI_API_KEY ||
       process.env.AI_API_KEY ||
       ''
@@ -108,7 +109,7 @@ function buildSystemPrompt(ctx) {
 }
 
 async function callGemini({ apiKey, model, systemPrompt, history, message }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
 
   const contents = []
   for (const item of history.slice(-10)) {
@@ -125,7 +126,10 @@ async function callGemini({ apiKey, model, systemPrompt, history, message }) {
 
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
     body: JSON.stringify({
       systemInstruction: {
         parts: [{ text: systemPrompt }]
