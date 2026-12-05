@@ -570,7 +570,7 @@ const formatMarkdown = (content) => {
             <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80">
               <span class="text-[11px] font-semibold text-emerald-700 uppercase">Hệ số an toàn</span>
               <div class="text-xl font-extrabold text-emerald-700 mt-0.5">
-                {{ Math.round(((store.products.length - store.lowStockCount) / store.products.length) * 100) }}%
+                {{ store.products.length > 0 ? Math.round(((store.products.length - store.lowStockCount) / store.products.length) * 100) : 0 }}%
               </div>
               <span class="text-[10px] text-emerald-600 font-medium">Mục tiêu: 100%</span>
             </div>

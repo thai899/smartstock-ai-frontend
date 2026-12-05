@@ -6,22 +6,14 @@ const REGISTERED_USERS_KEY = 'smartstock_registered_users'
 
 const DEFAULT_ACCOUNTS = [
   {
-    username: 'thai899',
-    email: 'thukho@smartstock.vn',
+    username: 'trinhhoangthai',
+    email: 'trinhhoangthai@smartstock.vn',
     password: '123456',
     fullName: 'Trịnh Hoàng Thái',
     initials: 'TH',
     role: 'Thủ kho',
-    branch: 'Kho Tổng Công Nghệ'
-  },
-  {
-    username: 'admin',
-    email: 'admin@smartstock.vn',
-    password: 'admin123',
-    fullName: 'Nguyễn Minh Quân',
-    initials: 'MQ',
-    role: 'Quản trị viên',
-    branch: 'Trụ sở Dragon Vision'
+    branch: 'Kho Tổng Công Nghệ',
+    isSeeded: true
   }
 ]
 
@@ -66,8 +58,9 @@ export const useAuthStore = defineStore('auth', () => {
       email: account.email,
       fullName: account.fullName,
       initials: account.initials || makeInitials(account.fullName),
-      role: account.role,
-      branch: account.branch || 'Kho Tổng Công Nghệ',
+      role: account.role || 'Thủ kho',
+      branch: account.branch || 'Kho của tôi',
+      isSeeded: Boolean(account.isSeeded),
       loggedInAt: new Date().toISOString()
     }
     user.value = sessionUser
@@ -102,7 +95,7 @@ export const useAuthStore = defineStore('auth', () => {
     return { ok: true, user: sessionUser }
   }
 
-  const register = ({ fullName, username, email, password, role = 'Thủ kho', branch = 'Kho Tổng Công Nghệ' }) => {
+  const register = ({ fullName, username, email, password }) => {
     const cleanName = String(fullName || '').trim()
     const cleanUsername = String(username || '').trim()
     const cleanEmail = String(email || '').trim().toLowerCase()
@@ -138,8 +131,9 @@ export const useAuthStore = defineStore('auth', () => {
       password: cleanPassword,
       fullName: cleanName,
       initials: makeInitials(cleanName),
-      role,
-      branch
+      role: 'Thủ kho',
+      branch: 'Kho của tôi',
+      isSeeded: false
     }
 
     registeredUsers.value.push(newAccount)

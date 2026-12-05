@@ -32,7 +32,6 @@ const showPassword = ref(false)
 const regFullName = ref('')
 const regUsername = ref('')
 const regEmail = ref('')
-const regRole = ref('Thủ kho')
 const regPassword = ref('')
 const regConfirmPassword = ref('')
 const showRegPassword = ref(false)
@@ -81,8 +80,7 @@ const handleRegister = () => {
     fullName: regFullName.value,
     username: regUsername.value,
     email: regEmail.value,
-    password: regPassword.value,
-    role: regRole.value
+    password: regPassword.value
   })
   isSubmitting.value = false
 
@@ -295,39 +293,21 @@ const handleRegister = () => {
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="reg-email" class="block text-xs font-bold text-slate-700 mb-1">
-                  Email
-                </label>
-                <div class="relative">
-                  <Mail class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="reg-email"
-                    name="email"
-                    v-model="regEmail"
-                    type="email"
-                    autocomplete="email"
-                    placeholder="an@smartstock.vn"
-                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 text-xs text-slate-800"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label for="reg-role" class="block text-xs font-bold text-slate-700 mb-1">
-                  Vai trò
-                </label>
-                <select
-                  id="reg-role"
-                  name="role"
-                  v-model="regRole"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 text-xs font-medium text-slate-800"
-                >
-                  <option value="Thủ kho">Thủ kho</option>
-                  <option value="Nhân viên kho">Nhân viên kho</option>
-                  <option value="Quản trị viên">Quản trị viên</option>
-                </select>
+            <div>
+              <label for="reg-email" class="block text-xs font-bold text-slate-700 mb-1">
+                Email
+              </label>
+              <div class="relative">
+                <Mail class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="reg-email"
+                  name="email"
+                  v-model="regEmail"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="an@smartstock.vn"
+                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 text-xs text-slate-800"
+                />
               </div>
             </div>
 

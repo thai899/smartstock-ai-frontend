@@ -22,9 +22,9 @@ const store = useInventoryStore()
 const statCards = computed(() => [
   {
     title: 'Tổng giá trị tồn kho',
-    value: '1.480.000.000đ',
+    value: store.formatCurrency(store.totalInventoryValue),
     subValue: 'Tính theo giá vốn hiện tại',
-    trend: '+5.4% so với tháng trước',
+    trend: store.products.length > 0 ? `${store.products.length} mã SKU đang quản lý` : 'Kho chưa có sản phẩm',
     isPositive: true,
     icon: Coins,
     iconBg: 'bg-blue-50 text-blue-700 border border-blue-200/60',
@@ -33,8 +33,8 @@ const statCards = computed(() => [
   {
     title: 'Phiếu nhập tháng này',
     value: `${store.monthlyStockInCount} phiếu`,
-    subValue: 'Tổng giá trị: 685.000.000đ',
-    trend: '12 nhà cung cấp uy tín',
+    subValue: `Tổng giá trị: ${store.formatCurrency(store.totalStockInValue)}`,
+    trend: store.monthlyStockInCount > 0 ? `${store.suppliers.length} nhà cung cấp liên kết` : 'Chưa có phiếu nhập',
     isPositive: true,
     icon: ArrowDownToLine,
     iconBg: 'bg-indigo-50 text-indigo-700 border border-indigo-200/60',
@@ -43,8 +43,8 @@ const statCards = computed(() => [
   {
     title: 'Phiếu xuất tháng này',
     value: `${store.monthlyStockOutCount} phiếu`,
-    subValue: 'Doanh số xuất: 940.000.000đ',
-    trend: '+18% tốc độ quay vòng kho',
+    subValue: `Doanh số xuất: ${store.formatCurrency(store.totalStockOutValue)}`,
+    trend: store.monthlyStockOutCount > 0 ? 'Theo dõi luân chuyển trực tiếp' : 'Chưa có phiếu xuất',
     isPositive: true,
     icon: ArrowUpFromLine,
     iconBg: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
@@ -54,12 +54,12 @@ const statCards = computed(() => [
     title: 'Cảnh báo sắp hết',
     value: `${store.lowStockCount} sản phẩm`,
     subValue: 'Tồn kho dưới ngưỡng an toàn',
-    trend: 'Cần lập phiếu nhập gấp',
-    isPositive: false,
+    trend: store.lowStockCount > 0 ? 'Cần lập phiếu nhập gấp' : 'Không có cảnh báo',
+    isPositive: store.lowStockCount === 0,
     icon: AlertTriangle,
     iconBg: 'bg-rose-50 text-rose-600 border border-rose-200/60',
     borderColor: 'border-rose-200 hover:border-rose-400',
-    highlight: true
+    highlight: store.lowStockCount > 0
   }
 ])
 
@@ -83,7 +83,12 @@ const navigateToStockInWithProduct = (productId) => {
             Báo cáo Tình trạng Kho & Nhập Xuất Hàng
           </h2>
           <p class="text-blue-100/90 text-[12px] max-w-3xl leading-relaxed">
-            Hệ thống phân tích tự động phát hiện <strong>{{ store.lowStockCount }} mặt hàng</strong> sắp cạn tồn kho. Giá trị kho ổn định và tỷ lệ luân chuyển hàng công nghệ duy trì ở mức cao.
+            <template v-if="store.products.length === 0">
+              Kho hàng của bạn hiện đang trống. Hãy vào mục <strong>Sản phẩm &amp; Tồn kho</strong> để thêm sản phẩm đầu tiên và bắt đầu quản lý!
+            </template>
+            <template v-else>
+              Hệ thống phân tích tự động phát hiện <strong>{{ store.lowStockCount }} mặt hàng</strong> sắp cạn tồn kho. Giá trị kho ổn định và tỷ lệ luân chuyển hàng công nghệ duy trì ở mức cao.
+            </template>
           </p>
         </div>
 
