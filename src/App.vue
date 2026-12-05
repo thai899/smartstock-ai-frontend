@@ -1,10 +1,17 @@
 <script setup>
+import { useRoute } from 'vue-router'
 import Sidebar from '@/components/Sidebar.vue'
 import Header from '@/components/Header.vue'
+
+const route = useRoute()
 </script>
 
 <template>
-  <div class="flex h-screen bg-slate-100 overflow-hidden font-sans">
+  <!-- Full-screen layout for public routes (Login) -->
+  <router-view v-if="route.meta.public" />
+
+  <!-- Main authenticated layout -->
+  <div v-else class="flex h-screen bg-slate-100 overflow-hidden font-sans">
     <!-- Left Sidebar -->
     <Sidebar />
 

@@ -1,20 +1,25 @@
 <script setup>
 import { ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useInventoryStore } from '@/stores/inventory'
+import { useAuthStore } from '@/stores/auth'
 import {
   Bell,
-  Search,
-  Calendar,
-  ChevronDown,
-  UserCheck,
-  CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  LogOut
 } from 'lucide-vue-next'
 
 const route = useRoute()
+const router = useRouter()
 const store = useInventoryStore()
+const auth = useAuthStore()
 const showNotifications = ref(false)
+
+const handleLogout = () => {
+  showNotifications.value = false
+  auth.logout()
+  router.push('/login')
+}
 
 const getBreadcrumb = () => {
   switch (route.path) {
@@ -110,24 +115,34 @@ const currentDate = new Intl.DateTimeFormat('vi-VN', {
       <div class="h-8 w-px bg-slate-200"></div>
 
       <!-- User Profile Card -->
-      <div class="flex items-center gap-3.5 pl-1">
+      <div class="flex items-center gap-3 pl-1">
         <div class="relative">
-          <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-bold text-base ring-2 ring-blue-100 shadow-md">
-            TH
+          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-blue-100 shadow-md">
+            {{ auth.user?.initials || 'TH' }}
           </div>
-          <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
         </div>
         <div class="text-left">
           <div class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <span>Xin chào, Trịnh Hoàng Thái</span>
+            <span>Xin chào, {{ auth.user?.fullName || 'Trịnh Hoàng Thái' }}</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5">
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-blue-100 text-blue-700">
-              Thủ kho
+              {{ auth.user?.role || 'Thủ kho' }}
             </span>
-            <span class="text-xs text-slate-400 font-medium">Kho Tổng Công Nghệ</span>
+            <span class="text-xs text-slate-400 font-medium">{{ auth.user?.branch || 'Kho Tổng Công Nghệ' }}</span>
           </div>
         </div>
+
+        <!-- Logout Button -->
+        <button
+          @click="handleLogout"
+          class="ml-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition-colors"
+          title="Đăng xuất khỏi hệ thống"
+        >
+          <LogOut class="w-3.5 h-3.5" />
+          <span>Đăng xuất</span>
+        </button>
       </div>
     </div>
   </header>
